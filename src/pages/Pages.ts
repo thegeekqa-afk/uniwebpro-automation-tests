@@ -6,7 +6,7 @@ import { APP } from '@config/env';
 
 export type StatTitle = 'Total de Estudiantes' | 'Carreras Activas' | 'Materias Registradas';
 
-/** Tablero: tarjetas de totales, guía rápida, tendencias por carrera y actividades recientes. */
+/** Dashboard (Tablero): total cards, quick start guide, trends per program and recent activities. */
 export class DashboardPage extends BasePage {
   readonly title = 'Resumen Corporativo';
   protected readonly path = APP.routes.dashboard;
@@ -31,20 +31,20 @@ export class DashboardPage extends BasePage {
     this.activityTitles = this.activitiesCard.locator('p').filter({ hasText: /^(Nueva inscripción|Carrera habilitada|Materia registrada)$/ });
   }
 
-  /** Contenedor de tarjeta: el ancestro más cercano del h3 que contiene más que el título. */
+  /** Card container: the closest ancestor of the h3 that contains more than the title. */
   private card(heading: string): Locator {
     return this.main
       .getByRole('heading', { level: 3, name: heading })
       .locator('xpath=ancestor::div[contains(@class,"rounded")][1]');
   }
 
-  /** Valor numérico de una tarjeta de totales (h3 junto a su título). */
+  /** Numeric value of a total card (the h3 next to its title). */
   async statValue(title: StatTitle): Promise<number> {
     const text = await this.main.getByText(title, { exact: true }).locator('xpath=following-sibling::h3[1]').innerText();
     return Number(text.replace(/\D/g, ''));
   }
 
-  /** Patrón del texto de tendencia de una carrera: "<carrera> <n>% (<count> est.)". */
+  /** Pattern of a program's trend text: "<program> <n>% (<count> est.)". */
   static trendText(label: string, value: number, count: number): RegExp {
     const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`${esc}\\s*${value}%\\s*\\(${count} est\\.\\)`);
@@ -62,7 +62,7 @@ export class CarrerasPage extends CrudPage {
     super(page, 'Buscar carreras...');
   }
 
-  /** Campos del formulario (labels exactos). */
+  /** Form fields (exact labels as shown in the UI). */
   static readonly F = {
     nombre: 'Nombre de la Carrera',
     codigo: 'Código',
@@ -120,7 +120,7 @@ export class EstudiantesPage extends CrudPage {
   } as const;
 }
 
-/** Ruta /config: enlazada desde el menú pero sin vista definida en el router. */
+/** /config route: linked from the menu but with no view defined in the router. */
 export class ConfigPage extends BasePage {
   readonly title = 'Configuración';
   protected readonly path = APP.routes.config;

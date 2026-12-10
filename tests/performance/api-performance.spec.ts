@@ -6,44 +6,44 @@ const ENDPOINTS = ['/api/stats', '/api/trends', '/api/activities', '/api/carrera
 const SAMPLES = 8;
 
 /**
- * Rendimiento de API: latencia p50/p95 por endpoint y comportamiento bajo una carga ligera.
- * No es una prueba de estrés: la concurrencia se mantiene baja para no afectar al entorno.
+ * API performance: p50/p95 latency per endpoint and behavior under light load.
+ * This is not a stress test: concurrency is kept low so the environment is not affected.
  */
-test.describe('Rendimiento de la API', { tag: '@performance' }, () => {
+test.describe('API performance', { tag: '@performance' }, () => {
   for (const path of ENDPOINTS) {
-    test(`${path}: p95 por debajo del SLA (${env.budgets.apiSlaMs} ms)`, async ({ http }, testInfo) => {
-      await http.raw('GET', path); // calentamiento (DNS/TLS)
+    test(`${path}: p95 below the SLA (${env.budgets.apiSlaMs} ms)`, async ({ http }, testInfo) => {
+      await http.raw('GET', path); // warm-up (DNS/TLS)
       const durations: number[] = [];
       for (let i = 0; i < SAMPLES; i++) durations.push((await http.raw('GET', path)).durationMs);
 
       const metrics = { p50: percentile(durations, 50), p95: percentile(durations, 95), max: Math.max(...durations), samples: durations };
-      await attachMetrics(testInfo, `latencia${path.replace(/\//g, '-')}`, metrics);
+      await attachMetrics(testInfo, `latency${path.replace(/\//g, '-')}`, metrics);
       expect(metrics.p95).toBeLessThan(env.budgets.apiSlaMs);
     });
   }
 
-  test('10 peticiones concurrentes responden sin errores ni degradación severa', async ({ http }, testInfo) => {
+  test('10 concurrent requests respond without errors or severe degradation', async ({ http }, testInfo) => {
     const baseline = (await http.raw('GET', '/api/stats')).durationMs;
     const results = await Promise.all(Array.from({ length: 10 }, () => http.raw('GET', '/api/estudiantes')));
 
     const durations = results.map((r) => r.durationMs);
-    await attachMetrics(testInfo, 'concurrencia', { baseline, p95: percentile(durations, 95), statuses: results.map((r) => r.status) });
+    await attachMetrics(testInfo, 'concurrency', { baseline, p95: percentile(durations, 95), statuses: results.map((r) => r.status) });
     expect(results.every((r) => r.status === 200)).toBe(true);
     expect(percentile(durations, 95)).toBeLessThan(env.budgets.apiSlaMs * 2);
   });
 
-  test('el tamaño de las respuestas de listado se mantiene acotado (sin paginación)', async ({ http }, testInfo) => {
+  test('list response sizes stay bounded (no pagination)', async ({ http }, testInfo) => {
     const sizes: Record<string, number> = {};
     for (const path of ['/api/carreras', '/api/materias', '/api/estudiantes']) {
       const { response } = await http.raw('GET', path);
       sizes[path] = Math.round((await response.body()).length / 1024);
     }
-    await attachMetrics(testInfo, 'tamano-respuestas-kb', sizes);
-    // Las listas crecen sin límite: alerta temprana antes de que afecte a la UI.
+    await attachMetrics(testInfo, 'response-sizes-kb', sizes);
+    // Lists grow without limit: early warning before it affects the UI.
     for (const [path, kb] of Object.entries(sizes)) expect.soft(kb, `${path} (KB)`).toBeLessThan(500);
   });
 
-  test('las respuestas se sirven comprimidas', async ({ http }) => {
+  test('responses are served compressed', async ({ http }) => {
     const { response } = await http.raw('GET', '/api/estudiantes', undefined, { 'Accept-Encoding': 'gzip, br' });
     const encoding = response.headers()['content-encoding'] ?? '';
     expect(encoding).toMatch(/gzip|br|zstd/);

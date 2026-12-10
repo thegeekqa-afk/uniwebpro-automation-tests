@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-/** Fechas que MySQL serializa como ISO-8601. */
-export const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'fecha ISO inválida');
+/** Dates that MySQL serializes as ISO-8601. */
+export const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'invalid ISO date');
 
 export const EstadoCarrera = z.enum(['activa', 'inactiva']);
 
-/** Payload que acepta POST/PUT /api/carreras (lo que envía el formulario). */
+/** Payload accepted by POST/PUT /api/carreras (what the form sends). */
 export const CarreraInputSchema = z.object({
   nombre: z.string(),
   codigo: z.string(),
@@ -16,11 +16,11 @@ export const CarreraInputSchema = z.object({
 });
 export type CarreraInput = z.infer<typeof CarreraInputSchema>;
 
-/** Registro devuelto por GET /api/carreras (tabla `carreras`). */
+/** Record returned by GET /api/carreras (`carreras` table). */
 export const CarreraSchema = CarreraInputSchema.extend({
   id: z.number().int().positive(),
   descripcion: z.string().nullable(),
-  // Contrato de tipos: el enum lo valida la prueba de integridad (la BD contiene estados vacíos).
+  // Type contract only: the enum is checked by the data integrity test (the DB contains empty statuses).
   estado: z.string(),
   created_at: isoDate,
   updated_at: isoDate,
@@ -29,7 +29,7 @@ export type Carrera = z.infer<typeof CarreraSchema>;
 
 export const CarreraListSchema = z.array(CarreraSchema);
 
-/** POST responde 201 con { id, ...body }. */
+/** POST responds 201 with { id, ...body }. */
 export const CarreraCreatedSchema = CarreraInputSchema.extend({ id: z.number().int().positive() });
-/** PUT responde 200 con { id (string, tomado de la URL), ...body }. */
+/** PUT responds 200 with { id (string, taken from the URL), ...body }. */
 export const CarreraUpdatedSchema = CarreraInputSchema.extend({ id: z.union([z.string(), z.number()]) });

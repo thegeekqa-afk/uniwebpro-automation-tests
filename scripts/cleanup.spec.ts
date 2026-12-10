@@ -2,11 +2,11 @@ import { test, expect } from '@fixtures';
 import { APP } from '@config/env';
 
 /**
- * Limpieza manual de datos huérfanos creados por la suite (prefijo QA-AUTO), por ejemplo
- * tras abortar una ejecución. Uso: `npm run cleanup`. Nunca toca datos sin el prefijo.
+ * Manual cleanup of orphan data created by the suite (QA-AUTO prefix), for example
+ * after an aborted run. Usage: `npm run cleanup`. Never touches data without the prefix.
  */
-test('eliminar datos de prueba huérfanos', async ({ carrerasApi, materiasApi, estudiantesApi }) => {
-  test.skip(process.env.QA_CLEANUP !== 'true', 'Solo con npm run cleanup (QA_CLEANUP=true)');
+test('delete orphan test data', async ({ carrerasApi, materiasApi, estudiantesApi }) => {
+  test.skip(process.env.QA_CLEANUP !== 'true', 'Only with npm run cleanup (QA_CLEANUP=true)');
 
   const isQa = (s: string | null | undefined) => (s ?? '').includes(APP.qaPrefix);
   const estudiantes = (await estudiantesApi.all()).filter((e) => isQa(e.nombres) || isQa(e.apellidos));

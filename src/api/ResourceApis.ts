@@ -26,7 +26,7 @@ export class CarrerasApi extends CrudApi<CarreraInput, Carrera, Created<CarreraI
   }
 }
 
-/** Materias no tiene PUT en el backend (la UI tampoco permite editar). */
+/** Courses (materias) have no PUT in the backend (the UI does not allow editing either). */
 export class MateriasApi extends CrudApi<MateriaInput, Materia, Created<MateriaInput>> {
   protected readonly resource = 'materias';
   constructor(request: APIRequestContext) {
@@ -49,7 +49,7 @@ export class EstudiantesApi extends CrudApi<EstudianteInput, Estudiante, Created
   }
 }
 
-/** Endpoints de solo lectura que alimentan el Tablero. */
+/** Read-only endpoints that feed the Dashboard. */
 export class DashboardApi extends BaseApi {
   stats(): Promise<ApiResult<Stats>> {
     return this.send('GET', '/api/stats', undefined, StatsSchema);
@@ -64,5 +64,5 @@ export class DashboardApi extends BaseApi {
   }
 }
 
-/** Cliente genérico para pruebas de rutas arbitrarias (seguridad, 404, etc.). */
+/** Generic client for testing arbitrary routes (security, 404, etc.). */
 export class HttpClient extends BaseApi {}

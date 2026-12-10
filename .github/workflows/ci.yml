@@ -6,16 +6,16 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 11 * * 1-5' # 06:00 Bogotá, lunes a viernes
+    - cron: '0 11 * * 1-5' # 06:00 Bogotá, Monday to Friday
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite a ejecutar
+        description: Suite to run
         type: choice
         options: [smoke, regression, cross-browser, performance]
         default: smoke
       allow_write:
-        description: Ejecutar pruebas que crean/eliminan datos (@write)
+        description: Run tests that create/delete data (@write)
         type: boolean
         default: false
 
@@ -60,7 +60,7 @@ jobs:
         with: { name: report-smoke, path: playwright-report, retention-days: 14 }
 
   regression:
-    name: 3 · Regresión (${{ matrix.suite }})
+    name: 3 · Regression (${{ matrix.suite }})
     needs: quality
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'regression')
     runs-on: ubuntu-24.04
@@ -70,7 +70,7 @@ jobs:
       matrix:
         suite: [api, functional, a11y, security]
     env:
-      # La regresión programada escribe datos (se limpian solos); manual solo si se pide.
+      # The scheduled regression writes data (it cleans itself up); manual runs only when requested.
       ALLOW_WRITE: ${{ github.event_name == 'schedule' || inputs.allow_write }}
     steps:
       - uses: actions/checkout@v4
@@ -101,7 +101,7 @@ jobs:
         with: { name: report-cross-browser, path: playwright-report, retention-days: 14 }
 
   performance:
-    name: 5 · Rendimiento
+    name: 5 · Performance
     needs: quality
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'performance')
     runs-on: ubuntu-24.04

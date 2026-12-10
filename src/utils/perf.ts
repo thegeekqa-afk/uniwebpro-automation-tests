@@ -15,8 +15,8 @@ export interface WebVitals {
 }
 
 /**
- * Instala observadores de Web Vitals ANTES de navegar (addInitScript), para no perder
- * las entradas tempranas de LCP/CLS. Solo Chromium expone LCP y layout-shift.
+ * Installs Web Vitals observers BEFORE navigating (addInitScript), so early
+ * LCP/CLS entries are not lost. Only Chromium exposes LCP and layout-shift.
  */
 export async function installVitalsObserver(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -35,7 +35,7 @@ export async function installVitalsObserver(page: Page): Promise<void> {
         for (const e of list.getEntries()) if (e.name === 'first-contentful-paint') w.__vitals.fcp = e.startTime;
       }).observe({ type: 'paint', buffered: true });
     } catch {
-      /* navegador sin soporte: se reportan ceros */
+      /* unsupported browser: zeros are reported */
     }
   });
 }
@@ -59,7 +59,7 @@ export async function readNavigationMetrics(page: Page): Promise<NavigationMetri
   });
 }
 
-/** Percentil simple (nearest-rank). */
+/** Simple percentile (nearest-rank). */
 export const percentile = (values: number[], p: number): number => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];

@@ -16,7 +16,7 @@ export const EstudianteInputSchema = z.object({
 });
 export type EstudianteInput = z.infer<typeof EstudianteInputSchema>;
 
-/** GET /api/estudiantes hace JOIN con carreras y agrega `carrera_nombre`. */
+/** GET /api/estudiantes JOINs with carreras and adds `carrera_nombre`. */
 export const EstudianteSchema = EstudianteInputSchema.extend({
   id: z.number().int().positive(),
   telefono: z.string().nullable(),

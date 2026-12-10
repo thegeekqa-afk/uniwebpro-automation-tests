@@ -12,7 +12,7 @@ export type Stats = z.infer<typeof StatsSchema>;
 
 export const TrendSchema = z.object({
   label: z.string().min(1),
-  /** Porcentaje redondeado del total de estudiantes. */
+  /** Rounded percentage of the total number of students. */
   value: z.number().int().min(0).max(100),
   count: z.number().int().nonnegative(),
 });
@@ -29,6 +29,6 @@ export const ActivitySchema = z.object({
 export const ActivityListSchema = z.array(ActivitySchema);
 export type Activity = z.infer<typeof ActivitySchema>;
 
-/** Respuesta de error del backend: { error: string } (mensaje crudo de MySQL). */
+/** Backend error response: { error: string } (raw MySQL message). */
 export const ApiErrorSchema = z.object({ error: z.string() });
 export const DeletedSchema = z.object({ message: z.string() });

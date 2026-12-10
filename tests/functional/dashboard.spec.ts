@@ -3,22 +3,22 @@ import { DashboardPage } from '@pages/Pages';
 import { aCarrera } from '@builders/index';
 import { knownBug } from '@utils/knownBug';
 
-test.describe('Tablero (Resumen Corporativo)', { tag: '@functional' }, () => {
-  test('las tarjetas de totales coinciden con /api/stats', { tag: '@smoke' }, async ({ dashboardPage, dashboardApi }) => {
+test.describe('Dashboard (Resumen Corporativo)', { tag: '@functional' }, () => {
+  test('the total cards match /api/stats', { tag: '@smoke' }, async ({ dashboardPage, dashboardApi }) => {
     const statsResponse = dashboardPage.waitForApi('/api/stats');
     await dashboardPage.open();
     const stats = await (await statsResponse).json();
 
-    // Oráculo: la UI se compara con la respuesta que la propia página recibió.
+    // Oracle: the UI is compared with the response the page itself received.
     expect.soft(await dashboardPage.statValue('Total de Estudiantes')).toBe(stats.totalEstudiantes);
     expect.soft(await dashboardPage.statValue('Carreras Activas')).toBe(stats.totalCarreras);
     expect.soft(await dashboardPage.statValue('Materias Registradas')).toBe(stats.totalMaterias);
     await expect(dashboardPage.previewBanner).toBeHidden();
-    // Y la API sigue siendo la misma fuente de verdad.
+    // And the API is still the same source of truth.
     expect((await dashboardApi.stats()).body.isMock).toBe(false);
   });
 
-  test('muestra la tendencia de cada carrera con su porcentaje y número de estudiantes', async ({ dashboardPage }) => {
+  test('shows each program trend with its percentage and number of students', async ({ dashboardPage }) => {
     const trendsResponse = dashboardPage.waitForApi('/api/trends');
     await dashboardPage.open();
     const trends: { label: string; value: number; count: number }[] = await (await trendsResponse).json();
@@ -29,7 +29,7 @@ test.describe('Tablero (Resumen Corporativo)', { tag: '@functional' }, () => {
     }
   });
 
-  test('lista las actividades recientes que devuelve la API', async ({ dashboardPage }) => {
+  test('lists the recent activities returned by the API', async ({ dashboardPage }) => {
     const activitiesResponse = dashboardPage.waitForApi('/api/activities');
     await dashboardPage.open();
     const activities: { title: string; desc: string }[] = await (await activitiesResponse).json();
@@ -39,7 +39,7 @@ test.describe('Tablero (Resumen Corporativo)', { tag: '@functional' }, () => {
     await expect(dashboardPage.activitiesCard).toContainText(/hace /);
   });
 
-  test('la guía de inicio rápido describe los tres pasos', async ({ dashboardPage }) => {
+  test('the quick start guide describes the three steps', async ({ dashboardPage }) => {
     await dashboardPage.open();
     await expect(dashboardPage.quickStart).toBeVisible();
     for (const step of ['1. Configura Carreras', '2. Registra Materias', '3. Añade Estudiantes']) {
@@ -47,18 +47,18 @@ test.describe('Tablero (Resumen Corporativo)', { tag: '@functional' }, () => {
     }
   });
 
-  test('"Carreras Activas" excluye las carreras inactivas', { tag: '@write' }, async ({ dashboardPage, carrerasApi, data }) => {
+  test('"Carreras Activas" excludes inactive programs', { tag: '@write' }, async ({ dashboardPage, carrerasApi, data }) => {
     knownBug('UWP-010');
     await data.createCarrera(aCarrera().with({ estado: 'inactiva' }).build());
-    const activas = (await carrerasApi.all()).filter((c) => c.estado === 'activa').length;
+    const activeCount = (await carrerasApi.all()).filter((c) => c.estado === 'activa').length;
 
     await dashboardPage.open();
-    expect(await dashboardPage.statValue('Carreras Activas')).toBe(activas);
+    expect(await dashboardPage.statValue('Carreras Activas')).toBe(activeCount);
   });
 });
 
-test.describe('Tablero: estados de la UI (API simulada)', { tag: ['@functional', '@mock'] }, () => {
-  test('muestra el aviso de previsualización cuando el backend usa datos de prueba', async ({ dashboardPage, mock }) => {
+test.describe('Dashboard: UI states (mocked API)', { tag: ['@functional', '@mock'] }, () => {
+  test('shows the preview banner when the backend uses mock data', async ({ dashboardPage, mock }) => {
     await mock.json('/api/stats', { totalEstudiantes: 2, totalCarreras: 4, totalMaterias: 3, isMock: true, dbError: 'ECONNREFUSED' });
     await dashboardPage.open();
 
@@ -66,7 +66,7 @@ test.describe('Tablero: estados de la UI (API simulada)', { tag: ['@functional',
     expect(await dashboardPage.statValue('Total de Estudiantes')).toBe(2);
   });
 
-  test('muestra estados vacíos cuando no hay tendencias ni actividades', async ({ dashboardPage, mock }) => {
+  test('shows empty states when there are no trends or activities', async ({ dashboardPage, mock }) => {
     await mock.json('/api/trends', []);
     await mock.json('/api/activities', []);
     await dashboardPage.open();
@@ -75,7 +75,7 @@ test.describe('Tablero: estados de la UI (API simulada)', { tag: ['@functional',
     await expect(dashboardPage.activitiesEmpty).toBeVisible();
   });
 
-  test('si la API falla, el tablero sigue usable y muestra totales en cero', async ({ dashboardPage, mock }) => {
+  test('if the API fails, the dashboard stays usable and shows zero totals', async ({ dashboardPage, mock }) => {
     await mock.serverError('/api/stats');
     await mock.serverError('/api/trends');
     await mock.serverError('/api/activities');

@@ -1,8 +1,8 @@
 import { Locator, Page } from '@playwright/test';
 
 /**
- * Page Component Object: encapsula un bloque reutilizable de la UI a partir de su raíz.
- * Los locators viven aquí; los tests nunca usan selectores directamente.
+ * Page Component Object: encapsulates a reusable UI block starting from its root.
+ * Locators live here; tests never use selectors directly.
  */
 export abstract class BaseComponent {
   constructor(readonly root: Locator) {}

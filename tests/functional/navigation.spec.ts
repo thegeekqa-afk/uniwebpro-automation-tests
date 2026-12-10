@@ -10,8 +10,8 @@ const MODULES: { item: NavItem; path: string; heading: string }[] = [
   { item: 'Tablero', path: APP.routes.dashboard, heading: 'Resumen Corporativo' },
 ];
 
-test.describe('Navegación y layout', { tag: '@functional' }, () => {
-  test('la aplicación carga con título, marca y perfil sin errores de JavaScript', { tag: '@smoke' }, async ({ dashboardPage, page, consoleErrors }) => {
+test.describe('Navigation and layout', { tag: '@functional' }, () => {
+  test('the app loads with title, brand and profile without JavaScript errors', { tag: '@smoke' }, async ({ dashboardPage, page, consoleErrors }) => {
     await dashboardPage.open();
 
     await expect(page).toHaveTitle('UniwebPro - Gestión Universitaria');
@@ -20,11 +20,11 @@ test.describe('Navegación y layout', { tag: '@functional' }, () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('el menú lateral recorre todos los módulos y resalta el activo', async ({ dashboardPage, page }) => {
+  test('the sidebar menu goes through every module and highlights the active one', async ({ dashboardPage, page }) => {
     await dashboardPage.open();
 
     for (const { item, path, heading } of MODULES) {
-      await test.step(`Ir a ${item}`, async () => {
+      await test.step(`Go to ${item}`, async () => {
         await dashboardPage.sidebar.goTo(item);
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(dashboardPage.heading).toHaveText(heading);
@@ -34,14 +34,14 @@ test.describe('Navegación y layout', { tag: '@functional' }, () => {
   });
 
   for (const { path, heading } of MODULES) {
-    test(`acceso directo por URL a ${path} (deep link)`, async ({ page, dashboardPage }) => {
+    test(`direct URL access to ${path} (deep link)`, async ({ page, dashboardPage }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await expect(dashboardPage.heading).toHaveText(heading);
     });
   }
 
-  test('atrás/adelante del navegador mantiene la vista correcta', async ({ dashboardPage, carrerasPage, page }) => {
+  test('browser back/forward keeps the correct view', async ({ dashboardPage, carrerasPage, page }) => {
     await dashboardPage.open();
     await dashboardPage.sidebar.goTo('Carreras');
     await expect(carrerasPage.heading).toHaveText(carrerasPage.title);
@@ -52,7 +52,7 @@ test.describe('Navegación y layout', { tag: '@functional' }, () => {
     await expect(carrerasPage.heading).toHaveText(carrerasPage.title);
   });
 
-  test('el enlace Configuración abre una vista con contenido', async ({ configPage, page }) => {
+  test('the Configuración (Settings) link opens a view with content', async ({ configPage, page }) => {
     knownBug('UWP-008');
     await configPage.open();
     await configPage.sidebar.goTo('Configuración');

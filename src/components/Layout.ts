@@ -3,7 +3,7 @@ import { BaseComponent } from './BaseComponent';
 
 export type NavItem = 'Tablero' | 'Carreras' | 'Materias' | 'Estudiantes' | 'Configuración';
 
-/** Barra lateral (<aside>): marca, navegación principal y perfil. Oculta bajo 768px (`hidden md:flex`). */
+/** Sidebar (<aside>): brand, main navigation and profile. Hidden below 768px (`hidden md:flex`). */
 export class Sidebar extends BaseComponent {
   readonly brand: Locator;
   readonly nav: Locator;
@@ -25,11 +25,11 @@ export class Sidebar extends BaseComponent {
   }
 }
 
-/** Cabecera (<header>): menú móvil, buscador global, notificaciones y ajustes (botones sin nombre accesible). */
+/** Header (<header>): mobile menu, global search, notifications and settings (buttons without an accessible name). */
 export class Header extends BaseComponent {
   readonly globalSearch: Locator;
   readonly iconButtons: Locator;
-  /** Botón hamburguesa: solo visible bajo `md` (primer botón del header). */
+  /** Hamburger button: only visible below `md` (first button in the header). */
   readonly mobileMenuButton: Locator;
 
   constructor(page: Page) {

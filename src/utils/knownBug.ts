@@ -1,35 +1,35 @@
 import { test } from '@playwright/test';
 
 /**
- * Catálogo de defectos detectados en el análisis (id → descripción).
- * Los tests que los cubren afirman el comportamiento CORRECTO y se marcan con
- * `knownBug(id)`: la suite queda en verde mientras el bug exista, y Playwright
- * reporta "passed unexpectedly" cuando se corrige, para retirar la marca.
+ * Catalog of defects found during the analysis (id → description).
+ * Tests covering them assert the CORRECT behavior and are marked with
+ * `knownBug(id)`: the suite stays green while the bug exists, and Playwright
+ * reports "passed unexpectedly" once it is fixed, so the mark can be removed.
  */
 export const BUGS = {
-  'UWP-001': 'Rutas /api inexistentes (y GET por id) responden 200 con el HTML de la SPA en lugar de 404',
-  'UWP-002': 'POST sin campos obligatorios responde 500 con el error crudo de MySQL en lugar de 400',
-  'UWP-003': 'El backend no valida reglas de negocio: acepta semestres/créditos negativos y estados fuera del enum',
-  'UWP-004': 'PUT/DELETE sobre un id inexistente responden 200 en lugar de 404',
-  'UWP-005': 'Código o documento duplicado responde 500 con el mensaje de MySQL en lugar de 409',
-  'UWP-006': 'El buscador de Carreras no filtra (input sin onChange)',
-  'UWP-007': 'El botón Editar de Materias no hace nada (sin onClick) y el backend no expone PUT /api/materias/:id',
-  'UWP-008': 'El enlace "Configuración" lleva a /config, ruta sin vista: el contenido principal queda vacío',
-  'UWP-009': 'En móvil (<768px) la barra lateral se oculta y el botón de menú no abre nada: no hay navegación',
-  'UWP-010': 'La tarjeta "Carreras Activas" muestra el total de carreras, sin filtrar por estado',
-  'UWP-011': 'Datos existentes fuera de regla de negocio (créditos <= 0, fechas de nacimiento futuras, estados vacíos)',
-  'UWP-012': 'Al editar un estudiante, la fecha de nacimiento ISO no se muestra en el input type=date',
-  'UWP-013': 'Errores de validación/BD exponen detalles internos (nombres de columnas, índices)',
-  'UWP-014': 'Faltan cabeceras de seguridad (HSTS, X-Content-Type-Options, X-Frame-Options/CSP frame-ancestors) y se expone X-Powered-By',
-  'UWP-015': 'Carreras y Materias muestran errores con alert() nativo en lugar de mensajes en la UI',
-  'UWP-016': 'El formulario de Estudiante acepta fechas de nacimiento futuras',
-  'UWP-017': 'El enlace activo del menú solo se distingue por color: no expone aria-current="page"',
-  'UWP-018': 'Botones de solo ícono (editar, eliminar, cerrar, menú, notificaciones) sin nombre accesible',
-  'UWP-019': 'Los <label> no están asociados a sus campos (sin for/id): no se pueden ubicar por etiqueta',
-  'UWP-020': 'El documento declara lang="en" con contenido en español',
-  'UWP-021': 'CORS abierto (Access-Control-Allow-Origin: *) también en endpoints de escritura',
-  'UWP-022': 'La API no exige autenticación: cualquiera puede crear, editar y borrar datos',
-  'UWP-023': 'Los assets con hash se sirven con Cache-Control: max-age=0 (sin caché a largo plazo)',
+  'UWP-001': 'Non-existent /api routes (and GET by id) respond 200 with the SPA HTML instead of 404',
+  'UWP-002': 'POST without required fields responds 500 with the raw MySQL error instead of 400',
+  'UWP-003': 'The backend does not validate business rules: it accepts negative semesters/credits and statuses outside the enum',
+  'UWP-004': 'PUT/DELETE on a non-existent id respond 200 instead of 404',
+  'UWP-005': 'Duplicate code or document responds 500 with the MySQL message instead of 409',
+  'UWP-006': 'The Programs (Carreras) search box does not filter (input without onChange)',
+  'UWP-007': 'The Courses (Materias) Edit button does nothing (no onClick) and the backend does not expose PUT /api/materias/:id',
+  'UWP-008': 'The "Configuración" link goes to /config, a route with no view: the main content stays empty',
+  'UWP-009': 'On mobile (<768px) the sidebar is hidden and the menu button opens nothing: there is no navigation',
+  'UWP-010': 'The "Carreras Activas" card shows the total number of programs, without filtering by status',
+  'UWP-011': 'Existing data breaks business rules (credits <= 0, future birth dates, empty statuses)',
+  'UWP-012': 'When editing a student, the ISO birth date is not shown in the input type=date',
+  'UWP-013': 'Validation/DB errors expose internal details (column names, indexes)',
+  'UWP-014': 'Security headers are missing (HSTS, X-Content-Type-Options, X-Frame-Options/CSP frame-ancestors) and X-Powered-By is exposed',
+  'UWP-015': 'Programs and Courses show errors with a native alert() instead of in-UI messages',
+  'UWP-016': 'The Student form accepts future birth dates',
+  'UWP-017': 'The active menu link is only distinguished by color: it does not expose aria-current="page"',
+  'UWP-018': 'Icon-only buttons (edit, delete, close, menu, notifications) without an accessible name',
+  'UWP-019': '<label> elements are not associated with their fields (no for/id): fields cannot be located by label',
+  'UWP-020': 'The document declares lang="en" with Spanish content',
+  'UWP-021': 'Open CORS (Access-Control-Allow-Origin: *) on write endpoints too',
+  'UWP-022': 'The API does not require authentication: anyone can create, edit and delete data',
+  'UWP-023': 'Hashed assets are served with Cache-Control: max-age=0 (no long-term caching)',
 } as const;
 
 export type BugId = keyof typeof BUGS;

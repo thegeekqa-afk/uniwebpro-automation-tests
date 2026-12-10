@@ -7,14 +7,14 @@ export type AxeViolation = AxeResults['violations'][number];
 export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * Baseline de violaciones ya reportadas (regla axe → hallazgo).
- * Las pruebas fallan solo ante violaciones NUEVAS; al corregir una, quítala de aquí.
+ * Baseline of already reported violations (axe rule → finding).
+ * Tests fail only on NEW violations; once one is fixed, remove it from here.
  */
 export const KNOWN_A11Y_ISSUES: Record<string, string> = {
-  'button-name': 'Botones de solo ícono (editar, eliminar, cerrar modal, notificaciones, ajustes, menú) sin nombre accesible',
-  label: 'Inputs de formularios y buscadores sin <label for> asociado (solo placeholder)',
-  'select-name': 'Selects de Carrera / Tipo de documento / Estado sin label asociado',
-  'color-contrast': 'Textos slate-400/500 y badges con contraste inferior a 4.5:1',
+  'button-name': 'Icon-only buttons (edit, delete, close modal, notifications, settings, menu) without an accessible name',
+  label: 'Form and search inputs without an associated <label for> (placeholder only)',
+  'select-name': 'Program / Document type / Status selects without an associated label',
+  'color-contrast': 'slate-400/500 texts and badges with contrast below 4.5:1',
 };
 
 export interface A11yReport {
@@ -23,7 +23,7 @@ export interface A11yReport {
   known: AxeViolation[];
 }
 
-/** Ejecuta axe, adjunta el reporte al test y separa violaciones conocidas de nuevas. */
+/** Runs axe, attaches the report to the test and separates known violations from new ones. */
 export async function scanA11y(
   page: Page,
   testInfo: TestInfo,
@@ -40,7 +40,7 @@ export async function scanA11y(
   const relevant = results.violations.filter((v) => impacts.includes(v.impact ?? ''));
   const known = relevant.filter((v) => v.id in KNOWN_A11Y_ISSUES);
   for (const v of known) {
-    testInfo.annotations.push({ type: 'known-a11y', description: `${v.id} (${v.nodes.length} nodos): ${KNOWN_A11Y_ISSUES[v.id]}` });
+    testInfo.annotations.push({ type: 'known-a11y', description: `${v.id} (${v.nodes.length} nodes): ${KNOWN_A11Y_ISSUES[v.id]}` });
   }
   return { all: results.violations, blocking: relevant.filter((v) => !(v.id in KNOWN_A11Y_ISSUES)), known };
 }

@@ -4,15 +4,15 @@ import { DataTable } from '@components/DataTable';
 import { FormModal } from '@components/FormModal';
 
 /**
- * Plantilla común de los módulos Carreras / Materias / Estudiantes:
- * botón de alta + (buscador) + tabla + modal de formulario.
+ * Common template for the Carreras / Materias / Estudiantes modules:
+ * add button + (search box) + table + form modal.
  */
 export abstract class CrudPage extends BasePage {
   readonly table: DataTable;
   readonly modal: FormModal;
   readonly search: Locator;
 
-  /** Getter: las propiedades abstractas de la subclase no existen aún en el constructor base. */
+  /** Getter: the subclass's abstract properties do not exist yet in the base constructor. */
   get addButton(): Locator {
     return this.main.getByRole('button', { name: this.addButtonName, exact: true });
   }
@@ -39,7 +39,7 @@ export abstract class CrudPage extends BasePage {
     return this.modal;
   }
 
-  /** Envía el formulario y espera la respuesta de la API y el refresco del listado. */
+  /** Submits the form and waits for the API response and the list refresh. */
   async submitAndWait(method: 'POST' | 'PUT' = 'POST') {
     const write = this.page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith(this.apiPath) && r.request().method() === method,

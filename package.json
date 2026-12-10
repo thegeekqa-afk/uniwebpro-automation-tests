@@ -1,7 +1,7 @@
 {
   "name": "uniwebpro-automation-tests",
   "version": "1.0.0",
-  "description": "Suite de automatización (Playwright + TypeScript) para UniwebPro: pruebas funcionales, API, accesibilidad, cross-browser, rendimiento y seguridad.",
+  "description": "Automation suite (Playwright + TypeScript) for UniwebPro: functional, API, accessibility, cross-browser, performance and security tests.",
   "scripts": {
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",

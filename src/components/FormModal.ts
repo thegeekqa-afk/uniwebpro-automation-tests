@@ -4,9 +4,9 @@ import { BaseComponent } from './BaseComponent';
 export type FieldValue = string | number | { option: string };
 
 /**
- * Modal de alta/edición. Los <label> no tienen `for`, así que un campo se ubica como el
- * hermano siguiente de su label (estructura `div > label + input|select|textarea`).
- * Esa dependencia estructural queda aislada aquí.
+ * Create/edit modal. The <label> elements have no `for`, so a field is located as the
+ * next sibling of its label (structure `div > label + input|select|textarea`).
+ * That structural dependency is isolated here.
  */
 export class FormModal extends BaseComponent {
   readonly title: Locator;
@@ -16,7 +16,7 @@ export class FormModal extends BaseComponent {
   readonly submitButton: Locator;
 
   constructor(page: Page) {
-    // El overlay del modal es el único `div.fixed.inset-0` que contiene un formulario.
+    // The modal overlay is the only `div.fixed.inset-0` that contains a form.
     super(page.locator('div.fixed.inset-0').filter({ has: page.locator('form') }));
     this.title = this.root.getByRole('heading', { level: 3 });
     this.form = this.root.locator('form');
@@ -46,7 +46,7 @@ export class FormModal extends BaseComponent {
     await this.submitButton.click();
   }
 
-  /** Mensaje de validación nativa HTML5 del campo (vacío si es válido). */
+  /** Native HTML5 validation message of the field (empty if valid). */
   async validationMessage(label: string): Promise<string> {
     return this.field(label).evaluate((el) => (el as HTMLInputElement).validationMessage);
   }
@@ -56,7 +56,7 @@ export class FormModal extends BaseComponent {
   }
 }
 
-/** Notificación flotante (solo en Estudiantes); desaparece a los 3 s. */
+/** Floating notification (Students only); disappears after 3 s. */
 export class Toast extends BaseComponent {
   constructor(page: Page) {
     super(page.locator('div.fixed.top-4'));

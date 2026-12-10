@@ -12,7 +12,7 @@ export const MateriaInputSchema = z.object({
 });
 export type MateriaInput = z.infer<typeof MateriaInputSchema>;
 
-/** GET /api/materias hace JOIN con carreras y agrega `carrera_nombre`. */
+/** GET /api/materias JOINs with carreras and adds `carrera_nombre`. */
 export const MateriaSchema = MateriaInputSchema.extend({
   id: z.number().int().positive(),
   descripcion: z.string().nullable(),

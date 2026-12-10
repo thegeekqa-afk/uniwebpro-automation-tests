@@ -10,12 +10,12 @@ const num = (value: string | undefined, fallback: number): number => {
   return Number.isFinite(n) && value !== '' && value !== undefined ? n : fallback;
 };
 
-/** Configuración centralizada de la suite (una sola fuente de verdad). */
+/** Centralized suite configuration (single source of truth). */
 export const env = {
   baseUrl: (process.env.BASE_URL ?? 'https://uniwebpro.geekqa.net').replace(/\/$/, ''),
   allowWrite: bool(process.env.ALLOW_WRITE),
   isCI: bool(process.env.CI),
-  /** Identificador de ejecución: todo dato creado por la suite lleva este sufijo. */
+  /** Run identifier: every piece of data the suite creates carries this suffix. */
   runId: process.env.RUN_ID ?? new Date().toISOString().replace(/\D/g, '').slice(2, 14),
   budgets: {
     apiSlaMs: num(process.env.API_SLA_MS, 1500),
@@ -26,9 +26,9 @@ export const env = {
   },
 } as const;
 
-/** Constantes del dominio (derivadas de server.ts, database.sql y los componentes React). */
+/** Domain constants (derived from server.ts, database.sql and the React components). */
 export const APP = {
-  /** Prefijo de todos los datos de prueba: permite identificarlos y limpiarlos. */
+  /** Prefix for all test data: makes it possible to identify and clean it up. */
   qaPrefix: 'QA-AUTO',
   maxActivities: 5,
   routes: {

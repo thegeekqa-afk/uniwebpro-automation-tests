@@ -3,7 +3,7 @@ import { env } from './src/config/env';
 
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } };
 
-/** Matriz cross-browser: mismos specs en 3 motores de escritorio y 2 dispositivos móviles. */
+/** Cross-browser matrix: same specs on 3 desktop engines and 2 mobile devices. */
 const crossBrowser: Project[] = [
   { name: 'cross-chromium', use: desktop },
   { name: 'cross-firefox', use: { ...devices['Desktop Firefox'], viewport: desktop.viewport } },
@@ -34,15 +34,15 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    // La cabecera de trazabilidad solo va en llamadas de API: en el navegador rompería el CORS de Google Fonts.
+    // The traceability header is only sent on API calls: in the browser it would break Google Fonts CORS.
     { name: 'api', testDir: './tests/api', use: { extraHTTPHeaders: { 'X-QA-Run': env.runId } } },
     { name: 'functional', testDir: './tests/functional', use: desktop },
     { name: 'a11y', testDir: './tests/a11y', use: desktop },
     ...crossBrowser,
-    // Rendimiento en serie: evita que la concurrencia de la propia suite distorsione las métricas.
+    // Serial performance runs: keeps the suite's own concurrency from skewing the metrics.
     { name: 'performance', testDir: './tests/performance', use: desktop, fullyParallel: false },
     { name: 'security', testDir: './tests/security', use: desktop },
-    // Limpieza manual de datos huérfanos con prefijo QA-AUTO (npm run cleanup).
+    // Manual cleanup of orphan data with the QA-AUTO prefix (npm run cleanup).
     { name: 'cleanup', testDir: './scripts', testMatch: 'cleanup.spec.ts' },
   ],
 });

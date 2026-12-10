@@ -5,8 +5,8 @@ import { knownBug } from '@utils/knownBug';
 
 const F = CarrerasPage.F;
 
-test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
-  test('la tabla lista todas las carreras de la API con sus columnas', { tag: '@smoke' }, async ({ carrerasPage }) => {
+test.describe('Programs management (Gestión de Carreras)', { tag: '@functional' }, () => {
+  test('the table lists every program from the API with its columns', { tag: '@smoke' }, async ({ carrerasPage }) => {
     const apiResponse = carrerasPage.waitForApi('/api/carreras');
     await carrerasPage.open();
     const carreras: { codigo: string; nombre: string; duracion_semestres: number }[] = await (await apiResponse).json();
@@ -17,7 +17,7 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
     await expect(carrerasPage.table.row(sample.codigo)).toContainText(`${sample.duracion_semestres} semestres`);
   });
 
-  test('el buscador filtra la tabla por nombre', async ({ carrerasPage }) => {
+  test('the search box filters the table by name', async ({ carrerasPage }) => {
     knownBug('UWP-006');
     await carrerasPage.open();
     const firstName = (await carrerasPage.table.rows.first().locator('td').first().innerText()).split('\n')[0];
@@ -26,8 +26,8 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
     await expect(carrerasPage.table.rows).toHaveCount(1, { timeout: 3_000 });
   });
 
-  test.describe('formulario', () => {
-    test('abre en modo alta con valores por defecto y se cierra con Cancelar o con la X', async ({ carrerasPage }) => {
+  test.describe('form', () => {
+    test('opens in create mode with default values and closes with Cancel or the X', async ({ carrerasPage }) => {
       await carrerasPage.open();
       const modal = await carrerasPage.openCreateForm();
 
@@ -44,7 +44,7 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
       await expect(modal.form).toBeHidden();
     });
 
-    test('los campos obligatorios bloquean el envío sin llamar a la API', async ({ carrerasPage, page }) => {
+    test('required fields block submission without calling the API', async ({ carrerasPage, page }) => {
       await carrerasPage.open();
       const modal = await carrerasPage.openCreateForm();
       let posted = false;
@@ -60,12 +60,12 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
       expect(posted).toBe(false);
     });
 
-    test('un error del servidor se informa en la interfaz, no con alert()', { tag: '@mock' }, async ({ carrerasPage, mock, page }) => {
+    test('a server error is reported in the UI, not with alert()', { tag: '@mock' }, async ({ carrerasPage, mock, page }) => {
       knownBug('UWP-015');
       await mock.write('/api/carreras', 'POST', { error: "Duplicate entry 'IS101' for key 'codigo'" }, 500);
       await carrerasPage.open();
       const modal = await carrerasPage.openCreateForm();
-      await modal.fill({ [F.nombre]: 'Duplicada', [F.codigo]: 'IS101', [F.facultad]: 'QA' });
+      await modal.fill({ [F.nombre]: 'Duplicate', [F.codigo]: 'IS101', [F.facultad]: 'QA' });
 
       const dialog = page.waitForEvent('dialog', { timeout: 3_000 }).catch(() => null);
       await modal.submit();
@@ -73,13 +73,13 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
       await nativeAlert?.dismiss();
 
       await expect(modal.form).toBeVisible();
-      expect(nativeAlert?.message(), 'el error no debería mostrarse con alert() nativo').toBeUndefined();
+      expect(nativeAlert?.message(), 'the error should not be shown with a native alert()').toBeUndefined();
       await expect(carrerasPage.main.getByText(/Duplicate entry|ya existe/i)).toBeVisible();
     });
   });
 
-  test.describe('CRUD desde la UI', { tag: '@write' }, () => {
-    test('registrar una carrera nueva', async ({ carrerasPage, carrerasApi, data }) => {
+  test.describe('CRUD through the UI', { tag: '@write' }, () => {
+    test('register a new program', async ({ carrerasPage, carrerasApi, data }) => {
       const input = aCarrera().with({ duracion_semestres: 8 }).build();
       await carrerasPage.open();
       const modal = await carrerasPage.openCreateForm();
@@ -102,7 +102,7 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
       expect(await carrerasApi.findByCodigo(input.codigo)).toMatchObject(input);
     });
 
-    test('editar una carrera existente precarga sus datos y guarda los cambios', async ({ carrerasPage, carrerasApi, data }) => {
+    test('editing an existing program prefills its data and saves the changes', async ({ carrerasPage, carrerasApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       await carrerasPage.open();
 
@@ -111,16 +111,16 @@ test.describe('Gestión de Carreras', { tag: '@functional' }, () => {
       await expect(modal.field(F.nombre)).toHaveValue(carrera.nombre);
       await expect(modal.submitButton).toHaveText('Actualizar');
 
-      await modal.fill({ [F.facultad]: 'Facultad QA Editada', [F.estado]: { option: 'Inactiva' } });
+      await modal.fill({ [F.facultad]: 'QA Faculty Edited', [F.estado]: { option: 'Inactiva' } });
       const response = await carrerasPage.submitAndWait('PUT');
 
       expect(response.status()).toBe(200);
-      await expect(carrerasPage.table.row(carrera.codigo)).toContainText('Facultad QA Editada');
+      await expect(carrerasPage.table.row(carrera.codigo)).toContainText('QA Faculty Edited');
       await expect(carrerasPage.table.row(carrera.codigo)).toContainText('Inactiva');
-      expect(await carrerasApi.findById(carrera.id)).toMatchObject({ facultad: 'Facultad QA Editada', estado: 'inactiva' });
+      expect(await carrerasApi.findById(carrera.id)).toMatchObject({ facultad: 'QA Faculty Edited', estado: 'inactiva' });
     });
 
-    test('eliminar pide confirmación; cancelar conserva y aceptar elimina', async ({ carrerasPage, carrerasApi, data }) => {
+    test('delete asks for confirmation; cancel keeps the row and accept deletes it', async ({ carrerasPage, carrerasApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       await carrerasPage.open();
 

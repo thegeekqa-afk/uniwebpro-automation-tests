@@ -10,9 +10,9 @@ export interface CrudSchemas<TInput, TEntity, TCreated> {
 }
 
 /**
- * Repositorio REST genérico para /api/<recurso>. El backend solo expone
- * GET (lista), POST, PUT/:id y DELETE/:id; no existe GET por id, así que `findById`
- * busca en la lista.
+ * Generic REST repository for /api/<resource>. The backend only exposes
+ * GET (list), POST, PUT/:id and DELETE/:id; there is no GET by id, so `findById`
+ * searches the list.
  */
 export abstract class CrudApi<TInput, TEntity extends { id: number }, TCreated extends { id: number }> extends BaseApi {
   protected abstract readonly resource: string;

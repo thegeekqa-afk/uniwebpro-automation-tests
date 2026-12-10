@@ -2,8 +2,8 @@ import { Locator } from '@playwright/test';
 import { BaseComponent } from './BaseComponent';
 
 /**
- * Tabla de listado de un módulo CRUD. Las acciones de cada fila son botones de solo
- * ícono sin nombre accesible: el primero edita y el último elimina.
+ * Listing table of a CRUD module. Each row's actions are icon-only buttons
+ * without an accessible name: the first one edits and the last one deletes.
  */
 export class DataTable extends BaseComponent {
   readonly headers: Locator;
@@ -20,8 +20,8 @@ export class DataTable extends BaseComponent {
   }
 
   /**
-   * Fila con una celda que contiene el texto como palabra completa (IS101 no coincide con IS1010).
-   * Se evalúa por celda: el textContent de un <tr> concatena las celdas sin separadores.
+   * Row with a cell containing the text as a whole word (IS101 does not match IS1010).
+   * Evaluated per cell: a <tr>'s textContent concatenates the cells without separators.
    */
   row(text: string): Locator {
     const esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,7 +37,7 @@ export class DataTable extends BaseComponent {
     return this.row(text).getByRole('button').last();
   }
 
-  /** Elimina una fila aceptando el `confirm()` nativo que dispara la app. */
+  /** Deletes a row by accepting the native `confirm()` the app triggers. */
   async deleteRow(text: string): Promise<string> {
     let message = '';
     this.page.once('dialog', async (dialog) => {
@@ -49,9 +49,9 @@ export class DataTable extends BaseComponent {
     return message;
   }
 
-  /** Cancela el `confirm()` de eliminación: la fila debe permanecer. */
+  /** Dismisses the delete `confirm()`: the row must remain. */
   async dismissDelete(text: string): Promise<string> {
-    // confirm() bloquea la página: el diálogo debe atenderse en un handler, no después del click.
+    // confirm() blocks the page: the dialog must be handled in a handler, not after the click.
     let message = '';
     this.page.once('dialog', async (dialog) => {
       message = dialog.message();

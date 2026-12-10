@@ -6,8 +6,8 @@ import { knownBug } from '@utils/knownBug';
 
 const F = EstudiantesPage.F;
 
-test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
-  test('la tabla lista todos los estudiantes de la API', { tag: '@smoke' }, async ({ estudiantesPage }) => {
+test.describe('Student registry (Registro de Estudiantes)', { tag: '@functional' }, () => {
+  test('the table lists every student from the API', { tag: '@smoke' }, async ({ estudiantesPage }) => {
     const apiResponse = estudiantesPage.waitForApi('/api/estudiantes');
     await estudiantesPage.open();
     const estudiantes: unknown[] = await (await apiResponse).json();
@@ -16,21 +16,21 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
     await expect(estudiantesPage.table.rows).toHaveCount(estudiantes.length);
   });
 
-  test.describe('búsqueda', () => {
-    test('filtra por nombre sin distinguir mayúsculas', async ({ estudiantesPage, estudiantesApi }) => {
+  test.describe('search', () => {
+    test('filters by name, case-insensitively', async ({ estudiantesPage, estudiantesApi }) => {
       const target = (await estudiantesApi.all()).at(-1)!;
-      const nombre = `${target.nombres} ${target.apellidos}`;
+      const fullName = `${target.nombres} ${target.apellidos}`;
       await estudiantesPage.open();
 
-      await estudiantesPage.searchFor(nombre.toUpperCase());
+      await estudiantesPage.searchFor(fullName.toUpperCase());
 
       const rows = estudiantesPage.table.rows;
       await expect(rows.first()).toBeVisible();
-      for (const text of await rows.allInnerTexts()) expect.soft(text.toLowerCase().replace(/\s+/g, ' ')).toContain(nombre.toLowerCase());
+      for (const text of await rows.allInnerTexts()) expect.soft(text.toLowerCase().replace(/\s+/g, ' ')).toContain(fullName.toLowerCase());
       await expect(estudiantesPage.table.row(target.numero_documento).first()).toBeVisible();
     });
 
-    test('filtra por número de documento', async ({ estudiantesPage, estudiantesApi }) => {
+    test('filters by document number', async ({ estudiantesPage, estudiantesApi }) => {
       const target = (await estudiantesApi.all())[0];
       await estudiantesPage.open();
 
@@ -39,16 +39,16 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       for (const text of await estudiantesPage.table.rows.allInnerTexts()) expect.soft(text).toContain(target.numero_documento);
     });
 
-    test('sin coincidencias muestra el estado vacío', async ({ estudiantesPage }) => {
+    test('no matches shows the empty state', async ({ estudiantesPage }) => {
       await estudiantesPage.open();
-      await estudiantesPage.searchFor('zzz-no-existe-zzz');
+      await estudiantesPage.searchFor('zzz-does-not-exist-zzz');
       await expect(estudiantesPage.emptyState).toBeVisible();
     });
   });
 
-  test.describe('formulario', () => {
-    test('ofrece los tipos de documento y todas las carreras', async ({ estudiantesPage }) => {
-      // Oráculo: la respuesta que recibió la propia página (otros tests pueden crear carreras en paralelo).
+  test.describe('form', () => {
+    test('offers the document types and every program', async ({ estudiantesPage }) => {
+      // Oracle: the response the page itself received (other tests may create programs in parallel).
       const carrerasResponse = estudiantesPage.waitForApi('/api/carreras');
       await estudiantesPage.open();
       const carreras: unknown[] = await (await carrerasResponse).json();
@@ -59,7 +59,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       await expect(modal.field(F.carrera).locator('option')).toHaveCount(carreras.length + 1);
     });
 
-    test('valida obligatorios y formato de correo de forma nativa', async ({ estudiantesPage }) => {
+    test('natively validates required fields and email format', async ({ estudiantesPage }) => {
       await estudiantesPage.open();
       const modal = await estudiantesPage.openCreateForm();
 
@@ -68,12 +68,12 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
         expect.soft(await modal.validationMessage(label), label).not.toBe('');
       }
 
-      await modal.fill({ [F.correo]: 'correo-invalido' });
+      await modal.fill({ [F.correo]: 'invalid-email' });
       expect(await modal.validationMessage(F.correo)).not.toBe('');
       await expect(modal.form).toBeVisible();
     });
 
-    test('rechaza fechas de nacimiento futuras', async ({ estudiantesPage }) => {
+    test('rejects future birth dates', async ({ estudiantesPage }) => {
       knownBug('UWP-016');
       await estudiantesPage.open();
       const modal = await estudiantesPage.openCreateForm();
@@ -82,7 +82,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       expect(await modal.validationMessage(F.nacimiento)).not.toBe('');
     });
 
-    test('muestra la vista previa de la foto al ingresar una URL', async ({ estudiantesPage }) => {
+    test('shows the photo preview when a URL is entered', async ({ estudiantesPage }) => {
       await estudiantesPage.open();
       const modal = await estudiantesPage.openCreateForm();
 
@@ -90,7 +90,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       await expect(modal.form.getByRole('img', { name: 'preview' })).toBeVisible();
     });
 
-    test('un error del servidor se informa con una notificación', { tag: '@mock' }, async ({ estudiantesPage, mock, carrerasApi }) => {
+    test('a server error is reported with a notification', { tag: '@mock' }, async ({ estudiantesPage, mock, carrerasApi }) => {
       const carrera = (await carrerasApi.all())[0];
       await mock.write('/api/estudiantes', 'POST', { error: "Duplicate entry '123' for key 'numero_documento'" }, 500);
       await estudiantesPage.open();
@@ -112,8 +112,8 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
     });
   });
 
-  test.describe('CRUD desde la UI', { tag: '@write' }, () => {
-    test('registrar un estudiante muestra notificación de éxito', async ({ estudiantesPage, estudiantesApi, data }) => {
+  test.describe('CRUD through the UI', { tag: '@write' }, () => {
+    test('registering a student shows a success notification', async ({ estudiantesPage, estudiantesApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       const e = anEstudiante(carrera.id).build();
       await estudiantesPage.open();
@@ -143,7 +143,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       });
     });
 
-    test('editar un estudiante precarga sus datos y guarda los cambios', async ({ estudiantesPage, estudiantesApi, data }) => {
+    test('editing a student prefills their data and saves the changes', async ({ estudiantesPage, estudiantesApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       const e = await data.createEstudiante(anEstudiante(carrera.id).build());
       await estudiantesPage.open();
@@ -161,7 +161,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       expect((await estudiantesApi.findById(e.id))?.telefono).toBe('3115550000');
     });
 
-    test('al editar, la fecha de nacimiento se muestra precargada', async ({ estudiantesPage, data }) => {
+    test('when editing, the birth date is shown prefilled', async ({ estudiantesPage, data }) => {
       knownBug('UWP-012');
       const carrera = await data.createCarrera(aCarrera().build());
       const e = await data.createEstudiante(anEstudiante(carrera.id).build());
@@ -171,7 +171,7 @@ test.describe('Registro de Estudiantes', { tag: '@functional' }, () => {
       await expect(modal.field(F.nacimiento)).toHaveValue(e.fecha_nacimiento!, { timeout: 3_000 });
     });
 
-    test('eliminar un estudiante tras confirmar muestra notificación', async ({ estudiantesPage, estudiantesApi, data }) => {
+    test('deleting a student after confirming shows a notification', async ({ estudiantesPage, estudiantesApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       const e = await data.createEstudiante(anEstudiante(carrera.id).build());
       await estudiantesPage.open();

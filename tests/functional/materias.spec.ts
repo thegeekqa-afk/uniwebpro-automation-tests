@@ -5,8 +5,8 @@ import { knownBug } from '@utils/knownBug';
 
 const F = MateriasPage.F;
 
-test.describe('Gestión de Materias', { tag: '@functional' }, () => {
-  test('la tabla lista las materias de la API con el nombre de su carrera', { tag: '@smoke' }, async ({ materiasPage }) => {
+test.describe('Courses management (Gestión de Materias)', { tag: '@functional' }, () => {
+  test('the table lists the courses from the API with their program name', { tag: '@smoke' }, async ({ materiasPage }) => {
     const apiResponse = materiasPage.waitForApi('/api/materias');
     await materiasPage.open();
     const materias: { codigo: string; carrera_nombre: string; creditos: number }[] = await (await apiResponse).json();
@@ -17,8 +17,8 @@ test.describe('Gestión de Materias', { tag: '@functional' }, () => {
     await expect(materiasPage.table.row(sample.codigo)).toContainText(sample.carrera_nombre);
   });
 
-  test('el selector de Carrera ofrece todas las carreras y es obligatorio', async ({ materiasPage }) => {
-    // Oráculo: la respuesta que recibió la propia página (otros tests pueden crear carreras en paralelo).
+  test('the Program selector offers every program and is required', async ({ materiasPage }) => {
+    // Oracle: the response the page itself received (other tests may create programs in parallel).
     const carrerasResponse = materiasPage.waitForApi('/api/carreras');
     await materiasPage.open();
     const carreras: unknown[] = await (await carrerasResponse).json();
@@ -26,13 +26,13 @@ test.describe('Gestión de Materias', { tag: '@functional' }, () => {
 
     await expect(modal.title).toHaveText('Nueva Materia');
     await expect(modal.field(F.carrera).locator('option')).toHaveCount(carreras.length + 1);
-    await modal.fill({ [F.nombre]: 'Sin carrera', [F.codigo]: 'X1' });
+    await modal.fill({ [F.nombre]: 'No program', [F.codigo]: 'X1' });
     await modal.submit();
     expect(await modal.validationMessage(F.carrera)).not.toBe('');
     await expect(modal.form).toBeVisible();
   });
 
-  test('el botón Editar abre el formulario de edición', async ({ materiasPage }) => {
+  test('the Edit button opens the edit form', async ({ materiasPage }) => {
     knownBug('UWP-007');
     await materiasPage.open();
     const codigo = (await materiasPage.table.rows.first().locator('td').nth(1).innerText()).trim();
@@ -41,8 +41,8 @@ test.describe('Gestión de Materias', { tag: '@functional' }, () => {
     await expect(materiasPage.modal.form).toBeVisible({ timeout: 3_000 });
   });
 
-  test.describe('CRUD desde la UI', { tag: '@write' }, () => {
-    test('registrar una materia asociada a una carrera', async ({ materiasPage, materiasApi, data }) => {
+  test.describe('CRUD through the UI', { tag: '@write' }, () => {
+    test('register a course linked to a program', async ({ materiasPage, materiasApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       const input = aMateria(carrera.id).with({ creditos: 3, semestre: 2 }).build();
       await materiasPage.open();
@@ -64,7 +64,7 @@ test.describe('Gestión de Materias', { tag: '@functional' }, () => {
       expect(await materiasApi.findByCodigo(input.codigo)).toMatchObject({ ...input, carrera_id: carrera.id });
     });
 
-    test('eliminar una materia tras confirmar', async ({ materiasPage, materiasApi, data }) => {
+    test('delete a course after confirming', async ({ materiasPage, materiasApi, data }) => {
       const carrera = await data.createCarrera(aCarrera().build());
       const materia = await data.createMateria(aMateria(carrera.id).build());
       await materiasPage.open();

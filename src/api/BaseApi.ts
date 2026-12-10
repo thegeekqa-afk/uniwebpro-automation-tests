@@ -12,14 +12,14 @@ export interface ApiResult<T> {
 }
 
 /**
- * Cliente HTTP base (Template Method): centraliza el envío, la medición de latencia,
- * el parseo de JSON y la validación de contrato con Zod. Cada envío aparece como un
- * `test.step` en el reporte. Los clientes concretos solo declaran sus endpoints.
+ * Base HTTP client (Template Method): centralizes sending, latency measurement,
+ * JSON parsing and Zod contract validation. Each request shows up as a
+ * `test.step` in the report. Concrete clients only declare their endpoints.
  */
 export abstract class BaseApi {
   constructor(protected readonly request: APIRequestContext) {}
 
-  /** Envío sin validación de contrato: para pruebas negativas y de seguridad. */
+  /** Request without contract validation: for negative and security tests. */
   async raw<T = unknown>(method: HttpMethod, path: string, data?: unknown, headers?: Record<string, string>): Promise<ApiResult<T>> {
     return this.send<T>(method, path, data, undefined, headers);
   }
@@ -46,10 +46,10 @@ export abstract class BaseApi {
         try {
           body = text ? JSON.parse(text) : undefined;
         } catch {
-          /* JSON inválido: se conserva el texto para el assert del test */
+          /* Invalid JSON: keep the text for the test's assertion */
         }
       }
-      // El contrato se valida solo en respuestas exitosas; los negativos los valida cada test.
+      // The contract is only validated on successful responses; each test validates its negatives.
       const parsed = schema && response.ok() ? schema.parse(body) : (body as T);
       return { response, status: response.status(), body: parsed, durationMs, contentType };
     });

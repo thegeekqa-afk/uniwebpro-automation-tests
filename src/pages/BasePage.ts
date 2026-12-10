@@ -2,8 +2,8 @@ import { Locator, Page, Response, test } from '@playwright/test';
 import { Header, Sidebar } from '@components/Layout';
 
 /**
- * Página base: layout compartido (sidebar + header + main) y utilidades comunes.
- * Cada página concreta declara su ruta, su título y qué endpoints debe esperar.
+ * Base page: shared layout (sidebar + header + main) and common helpers.
+ * Each concrete page declares its route, its title and which endpoints to wait for.
  */
 export abstract class BasePage {
   readonly sidebar: Sidebar;
@@ -12,7 +12,7 @@ export abstract class BasePage {
   readonly heading: Locator;
 
   protected abstract readonly path: string;
-  /** Endpoints que la vista consulta al montarse: se esperan en `open()`. */
+  /** Endpoints the view requests on mount: `open()` waits for them. */
   protected abstract readonly loads: string[];
   abstract readonly title: string;
 
@@ -23,9 +23,9 @@ export abstract class BasePage {
     this.heading = this.main.getByRole('heading', { level: 2 });
   }
 
-  /** Navega y espera a que lleguen los datos de la vista. */
+  /** Navigates and waits for the view's data to arrive. */
   async open(): Promise<this> {
-    await test.step(`Abrir ${this.path}`, async () => {
+    await test.step(`Open ${this.path}`, async () => {
       const responses = this.loads.map((p) => this.waitForApi(p));
       await this.page.goto(this.path);
       await Promise.all(responses);
@@ -42,12 +42,12 @@ export abstract class BasePage {
     return this.page.waitForResponse((r) => new URL(r.url()).pathname === path && r.request().method() === method);
   }
 
-  /** Ancho desbordado en px: >0 indica scroll horizontal no deseado. */
+  /** Overflowing width in px: >0 means unwanted horizontal scrolling. */
   async horizontalOverflow(): Promise<number> {
     return this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   }
 
-  /** Detiene animaciones (framer-motion + CSS) para escaneos estables. */
+  /** Stops animations (framer-motion + CSS) for stable scans. */
   async freezeAnimations(): Promise<void> {
     await this.page.emulateMedia({ reducedMotion: 'reduce' });
     await this.page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });

@@ -22,24 +22,24 @@ type Pages = {
 };
 
 type Support = {
-  /** Gestor de datos de prueba con limpieza automática al terminar cada test. */
+  /** Test data manager with automatic cleanup when each test ends. */
   data: DataRegistry;
   mock: ApiMocker;
-  /** Falla el test si la página emite errores de JavaScript no controlados. */
+  /** Collects uncaught JavaScript errors and console errors emitted by the page. */
   consoleErrors: string[];
-  /** Auto-fixture: omite los tests @write si ALLOW_WRITE no está activo. */
+  /** Auto-fixture: skips @write tests unless ALLOW_WRITE is enabled. */
   writeGuard: void;
 };
 
 /**
- * Inyección de dependencias con fixtures de Playwright: los tests declaran lo que
- * necesitan (`async ({ carrerasPage, data }) => ...`) y el ciclo de vida
- * (creación, limpieza) queda fuera de ellos.
+ * Dependency injection with Playwright fixtures: tests declare what they
+ * need (`async ({ carrerasPage, data }) => ...`) and the lifecycle
+ * (creation, cleanup) stays out of them.
  */
 export const test = base.extend<Apis & Pages & Support>({
   writeGuard: [
     async ({}, use, testInfo) => {
-      testInfo.skip(testInfo.tags.includes('@write') && !env.allowWrite, 'Escribe en el entorno: ejecutar con ALLOW_WRITE=true');
+      testInfo.skip(testInfo.tags.includes('@write') && !env.allowWrite, 'Writes to the environment: run with ALLOW_WRITE=true');
       await use();
     },
     { auto: true },

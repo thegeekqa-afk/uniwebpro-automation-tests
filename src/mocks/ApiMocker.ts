@@ -3,8 +3,8 @@ import { Page, Route } from '@playwright/test';
 type Body = unknown;
 
 /**
- * Intercepta la API desde el navegador (page.route) para probar estados de la UI que
- * no se pueden forzar en el entorno real: BD caída, listas vacías, errores 500, latencia.
+ * Intercepts the API from the browser (page.route) to test UI states that
+ * cannot be forced in the real environment: DB down, empty lists, 500 errors, latency.
  */
 export class ApiMocker {
   constructor(private readonly page: Page) {}
@@ -25,7 +25,7 @@ export class ApiMocker {
     await this.page.route(`**${path}`, (route) => route.abort('failed'));
   }
 
-  /** Responde a una escritura (POST/PUT/DELETE) sin tocar el backend real. */
+  /** Responds to a write (POST/PUT/DELETE) without touching the real backend. */
   async write(path: string, method: 'POST' | 'PUT' | 'DELETE', body: Body, status: number): Promise<void> {
     await this.page.route(`**${path}`, async (route) => {
       if (route.request().method() !== method) return route.fallback();
