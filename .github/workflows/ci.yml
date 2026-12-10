@@ -1,0 +1,118 @@
+name: CI UniwebPro E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 11 * * 1-5' # 06:00 Bogotá, lunes a viernes
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Suite a ejecutar
+        type: choice
+        options: [smoke, regression, cross-browser, performance]
+        default: smoke
+      allow_write:
+        description: Ejecutar pruebas que crean/eliminan datos (@write)
+        type: boolean
+        default: false
+
+env:
+  BASE_URL: ${{ vars.BASE_URL || 'https://uniwebpro.geekqa.net' }}
+  CI: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: 1 · Typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+
+  smoke:
+    name: 2 · Smoke (API + UI)
+    needs: quality
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.suite == 'smoke')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:smoke -- --project=api --project=functional --project=a11y --project=cross-chromium
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report-smoke, path: playwright-report, retention-days: 14 }
+
+  regression:
+    name: 3 · Regresión (${{ matrix.suite }})
+    needs: quality
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'regression')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [api, functional, a11y, security]
+    env:
+      # La regresión programada escribe datos (se limpian solos); manual solo si se pide.
+      ALLOW_WRITE: ${{ github.event_name == 'schedule' || inputs.allow_write }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report-${{ matrix.suite }}, path: playwright-report, retention-days: 14 }
+
+  cross-browser:
+    name: 4 · Cross-browser
+    needs: quality
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'cross-browser')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:cross
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report-cross-browser, path: playwright-report, retention-days: 14 }
+
+  performance:
+    name: 5 · Rendimiento
+    needs: quality
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'performance')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:perf
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report-performance, path: playwright-report, retention-days: 30 }

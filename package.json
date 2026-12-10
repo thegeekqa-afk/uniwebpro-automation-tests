@@ -1,0 +1,46 @@
+{
+  "name": "uniwebpro-e2e",
+  "version": "1.0.0",
+  "description": "Suite de automatización (Playwright + TypeScript) para UniwebPro: pruebas funcionales, API, accesibilidad, cross-browser, rendimiento y seguridad.",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:api": "playwright test --project=api",
+    "test:functional": "playwright test --project=functional",
+    "test:a11y": "playwright test --project=a11y",
+    "test:cross": "playwright test --project=cross-chromium --project=cross-firefox --project=cross-webkit --project=cross-mobile-chrome --project=cross-mobile-safari",
+    "test:perf": "playwright test --project=performance --workers=1",
+    "test:security": "playwright test --project=security",
+    "test:write": "cross-env ALLOW_WRITE=true playwright test --grep @write",
+    "test:all": "cross-env ALLOW_WRITE=true playwright test",
+    "cleanup": "cross-env ALLOW_WRITE=true QA_CLEANUP=true playwright test --project=cleanup",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "e2e",
+    "api",
+    "accessibility",
+    "cross-browser",
+    "performance",
+    "security"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.12",
+    "cross-env": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "typescript": "~5.8",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
