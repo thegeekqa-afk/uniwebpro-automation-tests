@@ -65,8 +65,13 @@ jobs:
           cross='{"id":"cross-browser","name":"Cross-browser","browsers":"chromium firefox webkit","command":"npm run test:cross"}'
           perf='{"id":"performance","name":"Performance","browsers":"chromium","command":"npm run test:perf"}'
 
-          if [ "$EVENT" = "schedule" ]; then SUITE=full; fi
+          # Push/PR: read-only regression on every layer + the 5-browser matrix (performance stays on schedule/manual).
+          case "$EVENT" in
+            schedule)            SUITE=full ;;
+            push|pull_request)   SUITE=ci ;;
+          esac
           case "${SUITE:-smoke}" in
+            ci)            jobs="$api,$functional,$a11y,$security,$cross" ;;
             regression)    jobs="$api,$functional,$a11y,$security" ;;
             cross-browser) jobs="$cross" ;;
             performance)   jobs="$perf" ;;
@@ -162,8 +167,6 @@ jobs:
     needs: report
     if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
-    # Requires Settings → Pages → Source: "GitHub Actions"; until then it fails without breaking the run.
-    continue-on-error: true
     permissions:
       pages: write
       id-token: write

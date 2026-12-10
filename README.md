@@ -51,14 +51,14 @@ The [`ci.yml`](.github/workflows/ci.yml) workflow typechecks, runs the selected 
 
 | Trigger | Suites | Writes data |
 |---|---|---|
-| Push / pull request to `main` | Smoke | No |
+| Push / pull request to `main` | API, functional, a11y, security and cross-browser (5 browsers/devices) | No (`@write` tests skipped) |
 | Schedule (Mon–Fri 06:00 Bogotá) | Full: API, functional, a11y, security, cross-browser, performance | Yes |
 | Manual (*Run workflow*) | `smoke`, `regression`, `cross-browser`, `performance` or `full` | Optional (`allow_write`) |
 
 **Where to see the results**
 
 - **Run summary:** each run's page in the *Actions* tab shows totals, results per project, failures with their error, known bugs reproduced, bugs that no longer reproduce and performance metrics (built by [`scripts/ci/summary.mjs`](scripts/ci/summary.mjs)).
-- **HTML report:** for runs on `main` it is published to GitHub Pages (linked from the summary and from the `github-pages` environment), with traces, screenshots and videos of failures. It is also attached to every run as the `playwright-report` artifact, together with `results.json` and `junit.xml`.
+- **HTML report:** for runs on `main` it is published to GitHub Pages at <https://thegeekqa-afk.github.io/uniwebpro-automation-tests/> (latest run; also linked from the summary and from the `github-pages` environment), with traces, screenshots and videos of failures. It is also attached to every run as the `playwright-report` artifact, together with `results.json` and `junit.xml`.
 
 Each test job writes a Playwright *blob* report; the `report` job merges them with `playwright merge-reports`. To point the pipeline at another environment, set the `BASE_URL` repository variable.
 
