@@ -20,11 +20,11 @@ export default defineConfig({
   workers: env.isCI ? 2 : 4,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [
-    ['list'],
-    ['html', { open: 'never', outputFolder: 'playwright-report' }],
-    ...(env.isCI ? [['junit', { outputFile: 'test-results/junit.xml' }] as const, ['github'] as const] : []),
-  ],
+  // In CI each job writes a blob report (named after REPORT_ID); the pipeline's `report` job
+  // merges them into a single HTML report plus the Actions job summary.
+  reporter: env.isCI
+    ? [['list'], ['github'], ['blob', { fileName: `${process.env.REPORT_ID ?? 'report'}.zip` }]]
+    : [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: env.baseUrl,
     locale: 'es-CO',

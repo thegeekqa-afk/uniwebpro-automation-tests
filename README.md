@@ -45,6 +45,23 @@ Tests that create, edit or delete data are tagged `@write` and **are skipped unl
 
 `@smoke` `@api` `@functional` `@a11y` `@cross-browser` `@performance` `@security` `@write` `@negative` `@mock`. Example: `npx playwright test --grep "@api" --grep-invert "@write"`.
 
+## CI (GitHub Actions)
+
+The [`ci.yml`](.github/workflows/ci.yml) workflow typechecks, runs the selected suites in parallel jobs and publishes a single merged report.
+
+| Trigger | Suites | Writes data |
+|---|---|---|
+| Push / pull request to `main` | Smoke | No |
+| Schedule (Mon–Fri 06:00 Bogotá) | Full: API, functional, a11y, security, cross-browser, performance | Yes |
+| Manual (*Run workflow*) | `smoke`, `regression`, `cross-browser`, `performance` or `full` | Optional (`allow_write`) |
+
+**Where to see the results**
+
+- **Run summary:** each run's page in the *Actions* tab shows totals, results per project, failures with their error, known bugs reproduced, bugs that no longer reproduce and performance metrics (built by [`scripts/ci/summary.mjs`](scripts/ci/summary.mjs)).
+- **HTML report:** for runs on `main` it is published to GitHub Pages (linked from the summary and from the `github-pages` environment), with traces, screenshots and videos of failures. It is also attached to every run as the `playwright-report` artifact, together with `results.json` and `junit.xml`.
+
+Each test job writes a Playwright *blob* report; the `report` job merges them with `playwright merge-reports`. To point the pipeline at another environment, set the `BASE_URL` repository variable.
+
 ## Architecture
 
 ```

@@ -7,3 +7,6 @@ playwright/.cache/
 .env.*
 !.env.example
 *.log
+all-blob-reports/
+results.json
+junit.xml

@@ -6,13 +6,13 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 11 * * 1-5' # 06:00 Bogotá, Monday to Friday
+    - cron: '0 11 * * 1-5' # 06:00 Bogotá, Monday to Friday: full regression
   workflow_dispatch:
     inputs:
       suite:
         description: Suite to run
         type: choice
-        options: [smoke, regression, cross-browser, performance]
+        options: [smoke, regression, cross-browser, performance, full]
         default: smoke
       allow_write:
         description: Run tests that create/delete data (@write)
@@ -22,6 +22,8 @@ on:
 env:
   BASE_URL: ${{ vars.BASE_URL || 'https://uniwebpro.geekqa.net' }}
   CI: true
+  # Scheduled runs write data (it cleans itself up); manual runs only when requested.
+  ALLOW_WRITE: ${{ github.event_name == 'schedule' || inputs.allow_write == true }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -31,88 +33,146 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: 1 · Typecheck
+  typecheck:
+    name: Typecheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm run typecheck
 
-  smoke:
-    name: 2 · Smoke (API + UI)
-    needs: quality
-    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.suite == 'smoke')
+  plan:
+    name: Plan suites
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:smoke -- --project=api --project=functional --project=a11y --project=cross-chromium
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: report-smoke, path: playwright-report, retention-days: 14 }
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SUITE: ${{ inputs.suite }}
+        run: |
+          smoke='{"id":"smoke","name":"Smoke","browsers":"chromium","command":"npx playwright test --grep @smoke --project=api --project=functional --project=a11y --project=cross-chromium"}'
+          api='{"id":"api","name":"API","browsers":"chromium","command":"npx playwright test --project=api"}'
+          functional='{"id":"functional","name":"Functional","browsers":"chromium","command":"npx playwright test --project=functional"}'
+          a11y='{"id":"a11y","name":"Accessibility","browsers":"chromium","command":"npx playwright test --project=a11y"}'
+          security='{"id":"security","name":"Security","browsers":"chromium","command":"npx playwright test --project=security"}'
+          cross='{"id":"cross-browser","name":"Cross-browser","browsers":"chromium firefox webkit","command":"npm run test:cross"}'
+          perf='{"id":"performance","name":"Performance","browsers":"chromium","command":"npm run test:perf"}'
 
-  regression:
-    name: 3 · Regression (${{ matrix.suite }})
-    needs: quality
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'regression')
+          if [ "$EVENT" = "schedule" ]; then SUITE=full; fi
+          case "${SUITE:-smoke}" in
+            regression)    jobs="$api,$functional,$a11y,$security" ;;
+            cross-browser) jobs="$cross" ;;
+            performance)   jobs="$perf" ;;
+            full)          jobs="$api,$functional,$a11y,$security,$cross,$perf" ;;
+            *)             jobs="$smoke" ;;
+          esac
+          echo "matrix=[$jobs]" >> "$GITHUB_OUTPUT"
+          echo "Suites: [$jobs]"
+
+  test:
+    name: Tests · ${{ matrix.name }}
+    needs: [typecheck, plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        suite: [api, functional, a11y, security]
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      # The scheduled regression writes data (it cleans itself up); manual runs only when requested.
-      ALLOW_WRITE: ${{ github.event_name == 'schedule' || inputs.allow_write }}
+      REPORT_ID: ${{ matrix.id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --project=${{ matrix.suite }}
-      - uses: actions/upload-artifact@v4
+      - name: Install browsers
+        run: npx playwright install --with-deps ${{ matrix.browsers }}
+      - name: Run tests
+        run: ${{ matrix.command }}
+      - name: Upload blob report
         if: ${{ !cancelled() }}
-        with: { name: report-${{ matrix.suite }}, path: playwright-report, retention-days: 14 }
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-${{ matrix.id }}
+          path: blob-report
+          retention-days: 3
 
-  cross-browser:
-    name: 4 · Cross-browser
-    needs: quality
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'cross-browser')
+  report:
+    name: Test report
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
+    env:
+      PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:cross
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: report-cross-browser, path: playwright-report, retention-days: 14 }
 
-  performance:
-    name: 5 · Performance
-    needs: quality
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'performance')
+      - name: Download blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge into HTML + JSON + JUnit
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit.xml
+        run: npx playwright merge-reports --reporter=html,json,junit ./all-blob-reports
+
+      - name: Write job summary
+        env:
+          ARTIFACT_NAME: playwright-report
+          REPORT_URL: ${{ env.PUBLISH == 'true' && format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) || '' }}
+        run: node scripts/ci/summary.mjs results.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            results.json
+            junit.xml
+          retention-days: 30
+
+      - name: Prepare GitHub Pages artifact
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report
+
+  publish:
+    name: Publish report (GitHub Pages)
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Requires Settings → Pages → Source: "GitHub Actions"; until then it fails without breaking the run.
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:perf
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: report-performance, path: playwright-report, retention-days: 30 }
+      - id: deploy
+        uses: actions/deploy-pages@v4
