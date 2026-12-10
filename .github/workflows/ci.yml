@@ -1,4 +1,4 @@
-name: CI UniwebPro E2E
+name: UniwebPro Automation Tests
 
 on:
   push:

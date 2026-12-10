@@ -1,4 +1,4 @@
-# UniwebPro E2E
+# UniwebPro Automation Tests
 
 Suite de automatización con **Playwright + TypeScript** para [UniwebPro](https://uniwebpro.geekqa.net), una aplicación de gestión universitaria (React + Express + MySQL) con módulos de Carreras, Materias y Estudiantes.
 
